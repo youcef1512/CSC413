@@ -27,26 +27,25 @@ public class Board {
     public void place(Position position, Piece piece) {
         squares[position.file()][position.rank()] = piece;
     }
-    //M3 move:
-    public void apply(Move move){
-        place(move.from(),null);
-        if(move.isPromotion()) {
-    Piece promoted = PieceFactory.create(move.promotesTo(), move.moved().color());
 
+    //M3 move:
+    public void apply(Move move) {
+        place(move.from(), null);
+        if (move.isPromotion()) {
+            Piece promoted = PieceFactory.create(move.promotesTo(), move.moved().color());
             place(move.to(), promoted);
-        }
-        else{
+        } else {
             place(move.to(), move.moved());
 
 
         }
 
     }
-    public void undo(Move move){
-        place(move.from(),move.moved());
-        place(move.to(),move.captured());
-    }
 
+    public void undo(Move move) {
+        place(move.from(), move.moved());
+        place(move.to(), move.captured());
+    }
 
 
     public List<Position> positionsOf(Color color) {
@@ -85,16 +84,29 @@ public class Board {
                     result.append(occupant.symbol());
                 }
 
-                }
+            }
             if (emptyCount > 0) {
                 result.append(emptyCount);
-                if (rank>0) {
+                if (rank > 0) {
                     result.append('/');
                 }
             }
         }
         return result.toString();
     }
+
+    public Position kingPosition(Color color) {
+        for (Position position : positionsOf(color)) {
+            Piece piece = pieceAt(position);
+            if (piece.type() == PieceType.KING) {
+                return position;
+            }
+
+        }
+        return null;
+
+    }
 }
+
 
 

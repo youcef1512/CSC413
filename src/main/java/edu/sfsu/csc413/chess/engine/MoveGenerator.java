@@ -4,7 +4,6 @@ import edu.sfsu.csc413.chess.model.*;
 
 import java.util.ArrayList;
 import java.util.List;
-
 /**
  * Generates the moves a side may play in a given position.
  *
@@ -38,9 +37,23 @@ public final class MoveGenerator {
      * when it tightens.
      */
     public static List<Move> legalMoves(Board board, Color color) {
-        return pseudoLegalMoves(board, color);
+        List<Move> legal = new ArrayList<>();
+        for (Move move : pseudoLegalMoves(board, color)) {
+            board.apply(move);
+            boolean check = isInCheck(board, color);
+            board.undo(move);
 
+            if (!check) {
+                legal.add(move);
+
+            }
+
+
+        }
+        return legal;
     }
+
+
 
     /**
      * Every geometrically possible move for {@code color}, king safety aside.
@@ -53,13 +66,28 @@ public final class MoveGenerator {
      * both in {@code engine}, may call it. A view that wants the moves asks
      * {@code Game}.
      */
-    static List<Move> pseudoLegalMoves(Board board, Color color)
-    {
+    static List<Move> pseudoLegalMoves(Board board, Color color) {
         List<Move> moves = new ArrayList<>();
-        for(Position from: board.positionsOf(color)){
-            Piece piece =board.pieceAt(from);
-            moves.addAll(piece.pseudoLegalMoves(board,from));
+        for (Position from : board.positionsOf(color)) {
+            Piece piece = board.pieceAt(from);
+            moves.addAll(piece.pseudoLegalMoves(board, from));
         }
         return moves;
     }
-}
+        public static boolean isInCheck (Board board, Color color) {
+            if (board.kingPosition(color) != null&& isAttacked(board, board.kingPosition(color), color.opposite())) {
+                    return true;
+                }
+            return false;
+            }
+        public static boolean isAttacked (Board board, Position target, Color attacker) {
+            for (Position from : board.positionsOf(attacker)) {
+                Piece piece = board.pieceAt(from);
+                if (piece.attacks(board, from, target)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        }
+

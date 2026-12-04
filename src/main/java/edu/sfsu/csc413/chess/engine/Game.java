@@ -51,6 +51,7 @@ public class Game {
     }
 
     public Color sideToMove() {
+
         return sideToMove;
     }
 
@@ -110,7 +111,7 @@ public class Game {
      */
     public void play(Move move) {
         if(!legalMoves().contains(move)){
-            throw new IllegalArgumentException("Illegal move"+move);
+            throw new IllegalArgumentException("Illegal move" + move);
         }
         board.apply(move);
         history.add(move);
