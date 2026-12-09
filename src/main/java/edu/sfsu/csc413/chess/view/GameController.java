@@ -1,6 +1,13 @@
 package edu.sfsu.csc413.chess.view;
 
 import edu.sfsu.csc413.chess.engine.Game;
+import edu.sfsu.csc413.chess.model.Move;
+
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.Collections;
+import edu.sfsu.csc413.chess.engine.GameStatus;
+
 
 /**
  * Connects the player's decisions to the game: carry out what was asked, then
@@ -16,6 +23,8 @@ import edu.sfsu.csc413.chess.engine.Game;
  * "quit". Those belong to the view and to {@link PlayerAction#parse}.
  */
 public class GameController {
+    private boolean quitRequested=false;
+
 
     private final Game game;
     private final BoardView view;
@@ -35,7 +44,10 @@ public class GameController {
      * view with {@link BoardView#start}.
      */
     public void start() {
-        throw new UnsupportedOperationException("M6: implement GameController.start");
+        view.showMessage("Let's begin the game");
+        view.render(game);
+        view.start(this);
+
     }
 
     /**
@@ -45,10 +57,12 @@ public class GameController {
      * quits or the game is over. A console view calls this from its
      * {@code start}; an event-driven view never calls it.
      */
-    public void runLoop() {
-        throw new UnsupportedOperationException("M6: implement GameController.runLoop");
+    public void runLoop(){
+        while(!quitRequested&&!game.isGameOver()){
+            PlayerAction action = view.nextAction(game);
+            handle(action);
+        }
     }
-
     /**
      * Carries out one player action and redraws.
      *
@@ -57,6 +71,64 @@ public class GameController {
      * each of the four actions does and what the player is told.
      */
     public void handle(PlayerAction action) {
-        throw new UnsupportedOperationException("M6: implement GameController.handle");
+        switch (action) {
+            case PlayerAction.Move request -> {
+                Optional<Move> found = game.findLegalMove(request.notation());
+                if(found.isEmpty()&&request.notation().length()==4){
+                    for(Move move : game.legalMoves()){
+                       if (("" + move.from() + move.to()).equals(request.notation())&&move.isPromotion()){
+                        char letter = Character.toLowerCase(
+                                view.promotionChoice(game).symbol());
+                            found = game.findLegalMove(request.notation() + letter);
+                        break;
+                        }
+                    }
+                }
+
+
+                if (found.isPresent()) {
+                    game.play(found.get());
+                } else {
+                    view.showMessage("Not a legal move: '" + request.notation() + "'.");
+                }
+
+            }
+            case PlayerAction.Undo request -> {
+                Optional<Move> undone = game.undoLastMove();
+                if (undone.isEmpty()) {
+                    view.showMessage("Nothing to undo.");
+                }
+            }
+            case PlayerAction.ShowMoves request -> {
+                ArrayList<String> array = new ArrayList<>();
+                for (Move move : game.legalMoves()) {
+                    array.add(move.toString());
+                }
+                Collections.sort(array);
+                String text = String.join(" ", array);
+                view.showMessage(array.size() + " legal moves: " + text);
+
+            }
+            case PlayerAction.Quit request -> {
+                quitRequested=true;
+                view.showMessage("Goodbye.");
+                view.close();
+                return;
+            }
+
+        }
+        view.render(game);
+
+        if (game.status() == GameStatus.CHECKMATE) {
+            view.showMessage("Checkmate. "
+                    + game.sideToMove().opposite() + " wins.");
+            view.close();
+        }
+        else if (game.status()==GameStatus.STALEMATE){
+            view.showMessage("Stalemate. The game is a draw.");
+            view.close();
+
+        }
+
     }
 }

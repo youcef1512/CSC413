@@ -89,5 +89,18 @@ public final class MoveGenerator {
             }
             return false;
         }
-        }
-
+        public static GameStatus status(Board board, Color sideToMove) {
+            List<Move> moves = legalMoves(board, sideToMove);
+            boolean inCheck = isInCheck(board, sideToMove);
+            if (moves.isEmpty()) {
+                if (inCheck) {
+                    return GameStatus.CHECKMATE;
+                }
+                return GameStatus.STALEMATE;
+            }
+                if (inCheck) {
+                    return GameStatus.CHECK;
+                }
+                return GameStatus.IN_PROGRESS;
+            }
+            }
