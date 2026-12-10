@@ -301,8 +301,13 @@ public final class SwingView implements BoardView {
         @Override
         public void paintIcon(Component component, Graphics graphics, int x, int y) {
             Font font = new Font(Font.SERIF, Font.PLAIN, 48);
-            String glyph = font.canDisplay(glyph().charAt(0))
-                    ? glyph() : String.valueOf(piece.type().symbol());
+//            String glyph = font.canDisplay(glyph().charAt(0))
+            String glyph = glyph();
+            if(!font.canDisplay(glyph.charAt(0))){
+                 glyph= String.valueOf(piece.type().symbol());
+
+
+            }
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             TextLayout text = new TextLayout(glyph, font, g.getFontRenderContext());
