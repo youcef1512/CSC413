@@ -1,0 +1,265 @@
+package edu.sfsu.csc413.chess.view;
+
+import edu.sfsu.csc413.chess.engine.Game;
+import edu.sfsu.csc413.chess.engine.GameStatus;
+import edu.sfsu.csc413.chess.model.Color;
+import edu.sfsu.csc413.chess.model.Piece;
+import edu.sfsu.csc413.chess.model.PieceType;
+import edu.sfsu.csc413.chess.model.Position;
+
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.font.TextLayout;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
+
+/** A click-driven board. Only the controller applies moves and checks legality. */
+public final class SwingView implements BoardView {
+    private final JButton[][] squares = new JButton[8][8];
+    private JFrame frame;
+    private JLabel statusLabel;
+    private JLabel messageLabel;
+    private String message = "Select a piece, then its destination.";
+    private Game game;
+    private GameController controller;
+    private Position selected;
+    private boolean quitting;
+
+    @Override
+    public void start(GameController controller) {
+        onEventThread(() -> {
+            this.controller = controller;
+            this.game = controller.game();
+            buildWindow();
+            updateBoard();
+            frame.pack();
+            frame.setLocationRelativeTo(null);
+            frame.setVisible(true);
+        });
+    }
+
+    private void buildWindow() {
+        frame = new JFrame("Chess");
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        frame.setResizable(false);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                quitting = true;
+                controller.handle(new PlayerAction.Quit());
+            }
+        });
+
+        JPanel content = new JPanel(new BorderLayout(8, 8));
+        content.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        statusLabel = new JLabel(" ");
+        statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, 18f));
+        content.add(statusLabel, BorderLayout.NORTH);
+
+        JPanel board = new JPanel(new GridLayout(9, 9));
+        for (int rank = 7; rank >= 0; rank--) {
+            board.add(new JLabel(Integer.toString(rank + 1), SwingConstants.CENTER));
+            for (int file = 0; file < 8; file++) {
+                Position position = new Position(file, rank);
+                JButton square = new JButton();
+                square.setPreferredSize(new Dimension(68, 68));
+                square.setOpaque(true);
+                square.setContentAreaFilled(true);
+                square.setFocusPainted(false);
+                square.setBackground((file + rank) % 2 == 0
+                        ? new java.awt.Color(133, 158, 121)
+                        : new java.awt.Color(238, 238, 210));
+                square.addActionListener(event -> squareClicked(position));
+                squares[file][rank] = square;
+                board.add(square);
+            }
+        }
+        board.add(new JLabel());
+        for (char file = 'a'; file <= 'h'; file++) {
+            board.add(new JLabel(String.valueOf(file), SwingConstants.CENTER));
+        }
+        content.add(board, BorderLayout.CENTER);
+
+        JPanel controls = new JPanel(new BorderLayout(8, 8));
+        messageLabel = new JLabel(message);
+        controls.add(messageLabel, BorderLayout.CENTER);
+        JButton undo = new JButton("Undo");
+        undo.addActionListener(event -> {
+            selected = null;
+            showMessage(" ");
+            controller.handle(new PlayerAction.Undo());
+        });
+        controls.add(undo, BorderLayout.EAST);
+        content.add(controls, BorderLayout.SOUTH);
+        frame.setContentPane(content);
+    }
+
+    private void squareClicked(Position position) {
+        Piece piece = game.board().pieceAt(position);
+        if (position.equals(selected)) {
+            selected = null;
+            showMessage("Select a piece, then its destination.");
+        } else if (piece != null && piece.color() == game.sideToMove()) {
+            selected = position;
+            showMessage("Selected " + position + ". Choose a destination.");
+        } else if (selected != null) {
+            String notation = selected.toString() + position;
+            selected = null;
+            showMessage(" ");
+            controller.handle(new PlayerAction.Move(notation));
+            return;
+        } else {
+            showMessage("Select a " + sideName(game.sideToMove()) + " piece first.");
+        }
+        updateBoard();
+    }
+
+    @Override
+    public void render(Game game) {
+        onEventThread(() -> {
+            this.game = game;
+            selected = null;
+            if (frame != null) {
+                updateBoard();
+            }
+        });
+    }
+
+    private void updateBoard() {
+        GameStatus status = game.status();
+        String turn = sideName(game.sideToMove()) + " to move";
+        statusLabel.setText(switch (status) {
+            case IN_PROGRESS -> turn;
+            case CHECK -> turn + " - Check!";
+            case CHECKMATE -> "Checkmate. " + sideName(game.sideToMove().opposite()) + " wins.";
+            case STALEMATE -> "Stalemate. The game is a draw.";
+        });
+        for (int file = 0; file < 8; file++) {
+            for (int rank = 0; rank < 8; rank++) {
+                Position position = new Position(file, rank);
+                Piece piece = game.board().pieceAt(position);
+                JButton square = squares[file][rank];
+                square.setIcon(piece == null ? null : new PieceIcon(piece));
+                square.setEnabled(!status.isGameOver());
+                square.setBorder(position.equals(selected)
+                        ? BorderFactory.createLineBorder(new java.awt.Color(225, 155, 25), 3)
+                        : BorderFactory.createEmptyBorder(3, 3, 3, 3));
+                String description = position + (piece == null ? " (empty)"
+                        : " " + sideName(piece.color()) + " " + piece.type());
+                square.setToolTipText(description);
+                square.getAccessibleContext().setAccessibleName(description);
+            }
+        }
+    }
+
+    @Override
+    public void showMessage(String message) {
+        onEventThread(() -> {
+            this.message = message;
+            if (messageLabel != null) {
+                messageLabel.setText(message);
+            }
+        });
+    }
+
+    /** Called by the controller on the event thread for a legal promotion. */
+    @Override
+    public PieceType promotionChoice(Game game) {
+        PieceType[] pieces = {PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT};
+        String[] names = {"Queen", "Rook", "Bishop", "Knight"};
+        int choice = JOptionPane.showOptionDialog(frame,
+                "Choose a promotion piece (closing selects Queen).", "Pawn promotion",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
+        return choice < 0 ? PieceType.QUEEN : pieces[choice];
+    }
+
+    @Override
+    public void close() {
+        onEventThread(() -> {
+            if (frame != null) {
+                // The controller closes terminal games immediately. Let the player
+                // read the result with the final board still visible first.
+                if (!quitting && game.status().isGameOver()) {
+                    JOptionPane.showMessageDialog(frame, statusLabel.getText(),
+                            "Game over", JOptionPane.INFORMATION_MESSAGE);
+                }
+                frame.dispose();
+                frame = null;
+            }
+        });
+    }
+
+    private static String sideName(Color color) {
+        return color == Color.WHITE ? "White" : "Black";
+    }
+
+    private static void onEventThread(Runnable action) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            action.run();
+        } else {
+            SwingUtilities.invokeLater(action);
+        }
+    }
+
+    /** Filled silhouettes with contrasting outlines stay visible on either square color. */
+    private record PieceIcon(Piece piece) implements Icon {
+        @Override
+        public int getIconWidth() {
+            return 56;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 56;
+        }
+
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            String glyph = switch (piece.type()) {
+                case KING -> "\u265a";
+                case QUEEN -> "\u265b";
+                case ROOK -> "\u265c";
+                case BISHOP -> "\u265d";
+                case KNIGHT -> "\u265e";
+                case PAWN -> "\u265f";
+            };
+            Font font = new Font(Font.SERIF, Font.PLAIN, 48);
+            if (!font.canDisplay(glyph.charAt(0))) {
+                glyph = String.valueOf(piece.type().symbol());
+            }
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            TextLayout text = new TextLayout(glyph, font, g.getFontRenderContext());
+            Rectangle2D bounds = text.getBounds();
+            Shape shape = text.getOutline(AffineTransform.getTranslateInstance(
+                    x + (getIconWidth() - bounds.getWidth()) / 2 - bounds.getX(),
+                    y + (getIconHeight() - bounds.getHeight()) / 2 - bounds.getY()));
+            boolean white = piece.color() == Color.WHITE;
+            g.setColor(white ? java.awt.Color.DARK_GRAY : java.awt.Color.WHITE);
+            g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(shape);
+            g.setColor(white ? java.awt.Color.WHITE : java.awt.Color.BLACK);
+            g.fill(shape);
+            g.dispose();
+        }
+    }
+}
