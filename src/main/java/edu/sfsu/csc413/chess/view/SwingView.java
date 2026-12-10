@@ -37,10 +37,10 @@ import java.util.Set;
 
 /** A click-driven board. Only the controller applies moves and checks legality. */
 public final class SwingView implements BoardView {
-    private static final java.awt.Color LIGHT_SQUARE = new java.awt.Color(238, 238, 210);
-    private static final java.awt.Color DARK_SQUARE = new java.awt.Color(133, 158, 121);
-    private static final java.awt.Color DESTINATION = new java.awt.Color(151, 198, 224);
-    private static final java.awt.Color SELECTION = new java.awt.Color(225, 155, 25);
+    private static final java.awt.Color LIGHT_SQUARE = new java.awt.Color(225, 192, 192);
+    private static final java.awt.Color DARK_SQUARE = new java.awt.Color(8, 16, 11);
+    private static final java.awt.Color DESTINATION = new java.awt.Color(130, 255, 0);
+    private static final java.awt.Color SELECTION = new java.awt.Color(255, 0, 0);
 
     private final JButton[][] squares = new JButton[8][8];
     private JFrame frame;
