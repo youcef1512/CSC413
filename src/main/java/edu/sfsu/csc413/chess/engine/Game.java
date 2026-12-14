@@ -303,8 +303,20 @@ public class Game {
         return Optional.of(lastMove);
 
     }
+    /**
+     * How the game stands for the side to move.
+     *
+     * <p>Counts every move in {@link #legalMoves()}, castles and en passant
+     * included: an en passant capture that is the only move means it isn't
+     * stalemate, and one that takes the checking pawn means it isn't checkmate.
+     */
     public GameStatus status() {
-        return MoveGenerator.status(board, sideToMove);
+        boolean noLegalMoves = legalMoves().isEmpty();
+        boolean inCheck = MoveGenerator.isInCheck(board, sideToMove);
+        if (noLegalMoves) {
+            return inCheck ? GameStatus.CHECKMATE : GameStatus.STALEMATE;
+        }
+        return inCheck ? GameStatus.CHECK : GameStatus.IN_PROGRESS;
     }
 
     public boolean isGameOver() {
