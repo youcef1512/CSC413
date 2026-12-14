@@ -1,10 +1,13 @@
 package edu.sfsu.csc413.chess.engine;
 
+import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.model.Position;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -48,18 +51,23 @@ class PerftTest {
             Start      | rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
             Kiwipete   | r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
             Position 3 | 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1
+            After e4   | rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1
             """)
     void perftLeavesTheGameUnchanged(String name, String fen) {
         Game game = Fen.load(fen);
         String boardBefore = game.board().toString();
+        Color sideBefore = game.sideToMove();
+        CastlingRights rightsBefore = game.castlingRights();
+        Optional<Position> enPassantBefore = game.enPassantTarget();
         List<String> movesBefore = notations(game.legalMoves());
 
         Perft.count(game, 3);
 
         assertEquals(boardBefore, game.board().toString(), "board");
-        assertEquals(fen.split(" ")[1].equals("w") ? "WHITE" : "BLACK",
-                game.sideToMove().name(), "side to move");
+        assertEquals(sideBefore, game.sideToMove(), "side to move");
         assertEquals(List.of(), game.history(), "history");
+        assertEquals(rightsBefore, game.castlingRights(), "castling rights");
+        assertEquals(enPassantBefore, game.enPassantTarget(), "en passant square");
         assertEquals(movesBefore, notations(game.legalMoves()), "legal moves");
     }
 

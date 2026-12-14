@@ -30,19 +30,52 @@ public class Game {
 
     private Color sideToMove;
 
+    /** Castles not yet ruled out because a king or rook has moved. */
+    private CastlingRights castlingRights;
+
     /**
-     * Starts a game from the standard opening position.
+     * The square a pawn skipped on the last move, if it moved two; otherwise
+     * null. An enemy pawn beside it may capture onto it this move only.
      */
-    public Game() {
-        this(BoardFactory.standard(), Color.WHITE);
+    private Position enPassantTarget;
+
+    /**
+     * What the board can't show, as it stood before each move in
+     * {@link #history}: one entry per move, so undo can put it back.
+     */
+    private final List<HistoryState> stateBefore = new ArrayList<>();
+
+    private record HistoryState(CastlingRights castlingRights, Position enPassantTarget) {
     }
 
     /**
-     * Starts a game from a given position — used by tests and FEN loading.
+     * Starts a game from the standard opening position, with every castle
+     * still possible.
+     */
+    public Game() {
+        this(BoardFactory.standard(), Color.WHITE, CastlingRights.ALL, null);
+    }
+
+    /**
+     * Starts a game from a given position with no castling rights and no en
+     * passant square: a position built by hand has no history to grant them.
+     * Use {@link Fen#load} to set them.
      */
     public Game(Board board, Color sideToMove) {
+        this(board, sideToMove, CastlingRights.NONE, null);
+    }
+
+    /**
+     * Starts a game from a given position and the history the board can't
+     * show — used by {@link Fen#load}.
+     *
+     * @param enPassantTarget the square a pawn just skipped, or null
+     */
+    public Game(Board board, Color sideToMove, CastlingRights castlingRights, Position enPassantTarget) {
         this.board = board;
         this.sideToMove = sideToMove;
+        this.castlingRights = castlingRights;
+        this.enPassantTarget = enPassantTarget;
     }
 
     public Board board() {
@@ -53,6 +86,16 @@ public class Game {
     public Color sideToMove() {
 
         return sideToMove;
+    }
+
+    /** Castles not yet ruled out. A right doesn't mean the castle is legal now. */
+    public CastlingRights castlingRights() {
+        return castlingRights;
+    }
+
+    /** The square a pawn skipped on the last move, if it moved two squares. */
+    public Optional<Position> enPassantTarget() {
+        return Optional.ofNullable(enPassantTarget);
     }
 
     /**
@@ -125,9 +168,21 @@ public class Game {
      * would multiply its running time by the number of moves per position.
      */
     void playLegal(Move move) {
+        stateBefore.add(new HistoryState(castlingRights, enPassantTarget));
+        castlingRights = castlingRights.after(move);
+        enPassantTarget = squareSkipped(move);
         board.apply(move);
         history.add(move);
         sideToMove=sideToMove.opposite();
+    }
+
+    /** The square a pawn crossed by moving two, or null for any other move. */
+    private static Position squareSkipped(Move move) {
+        boolean pawn = move.moved().type() == PieceType.PAWN;
+        if (pawn && Math.abs(move.to().rank() - move.from().rank()) == 2) {
+            return new Position(move.from().file(), (move.from().rank() + move.to().rank()) / 2);
+        }
+        return null;
     }
 
     /**
@@ -142,9 +197,12 @@ public class Game {
             return Optional.empty();
         }
         Move lastMove = history.get(history.size() - 1);
-        history.remove(lastMove);
+        history.remove(history.size() - 1);
         board.undo(lastMove);
         sideToMove=sideToMove.opposite();
+        HistoryState before = stateBefore.remove(stateBefore.size() - 1);
+        castlingRights = before.castlingRights();
+        enPassantTarget = before.enPassantTarget();
         return Optional.of(lastMove);
 
     }
