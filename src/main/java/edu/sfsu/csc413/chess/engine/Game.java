@@ -118,7 +118,66 @@ public class Game {
      * or its callers.
      */
     public List<Move> legalMoves() {
-        return MoveGenerator.legalMoves(board, sideToMove);
+        List<Move> moves = MoveGenerator.legalMoves(board, sideToMove);
+        moves.addAll(castles());
+        return moves;
+    }
+
+    /**
+     * The castles the side to move may play now. For each side still holding
+     * the right: the king and that rook on their home squares, every square
+     * between them empty, and the king not in check, not crossing an attacked
+     * square, and not landing on one.
+     */
+    private List<Move> castles() {
+        List<Move> castles = new ArrayList<>();
+        int rank = sideToMove == Color.WHITE ? 0 : 7;
+        Position kingFrom = new Position(4, rank);
+        Piece king = board.pieceAt(kingFrom);
+        if (king == null || king.type() != PieceType.KING || king.color() != sideToMove) {
+            return castles;
+        }
+        if (MoveGenerator.isInCheck(board, sideToMove)) {
+            return castles;
+        }
+        // Kingside: f and g empty; the king crosses f and lands on g.
+        if (castlingRights.kingside(sideToMove)
+                && isOwnRook(7, rank)
+                && allEmpty(rank, 5, 6)
+                && noneAttacked(rank, 5, 6)) {
+            castles.add(Move.quiet(kingFrom, new Position(6, rank), king));
+        }
+        // Queenside: b, c and d empty; the king crosses d and lands on c.
+        if (castlingRights.queenside(sideToMove)
+                && isOwnRook(0, rank)
+                && allEmpty(rank, 1, 2, 3)
+                && noneAttacked(rank, 3, 2)) {
+            castles.add(Move.quiet(kingFrom, new Position(2, rank), king));
+        }
+        return castles;
+    }
+
+    private boolean isOwnRook(int file, int rank) {
+        Piece piece = board.pieceAt(new Position(file, rank));
+        return piece != null && piece.type() == PieceType.ROOK && piece.color() == sideToMove;
+    }
+
+    private boolean allEmpty(int rank, int... files) {
+        for (int file : files) {
+            if (!board.isEmpty(new Position(file, rank))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean noneAttacked(int rank, int... files) {
+        for (int file : files) {
+            if (MoveGenerator.isAttacked(board, new Position(file, rank), sideToMove.opposite())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

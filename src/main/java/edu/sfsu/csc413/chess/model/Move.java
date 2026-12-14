@@ -1,4 +1,6 @@
 package edu.sfsu.csc413.chess.model;
+
+import java.util.Set;
 /**
  * A single move: which piece went where, and what happened as a result.
  *
@@ -51,6 +53,17 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
 
     public boolean isPromotion() {
         return promotesTo!=null;
+    }
+
+    /** The four castles, written as the king's move on rank 1 (line 0) and rank 8 (line 7). */
+    private static final Set<String> CASTLES = Set.of("e1g1", "e1c1", "e8g8", "e8c8");
+
+    /**
+     * True if this move is a castle: a king making one of the four castle
+     * moves {@code e1g1}, {@code e1c1}, {@code e8g8}, {@code e8c8}.
+     */
+    public boolean isCastle() {
+        return moved.type() == PieceType.KING && CASTLES.contains(toString());
     }
 
     /**

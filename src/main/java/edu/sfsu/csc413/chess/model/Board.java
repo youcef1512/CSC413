@@ -39,12 +39,36 @@ public class Board {
 
 
         }
+        if (move.isCastle()) {
+            Position rookFrom = castleRookFrom(move);
+            Position rookTo = castleRookTo(move);
+            place(rookTo, pieceAt(rookFrom));
+            place(rookFrom, null);
+        }
 
     }
 
     public void undo(Move move) {
         place(move.from(), move.moved());
         place(move.to(), move.captured());
+        if (move.isCastle()) {
+            Position rookFrom = castleRookFrom(move);
+            Position rookTo = castleRookTo(move);
+            place(rookFrom, pieceAt(rookTo));
+            place(rookTo, null);
+        }
+    }
+
+    /** The rook's corner for a castle: the h-file for g1/g8, the a-file for c1/c8. */
+    private static Position castleRookFrom(Move move) {
+        int file = move.to().file() == 6 ? 7 : 0;
+        return new Position(file, move.from().rank());
+    }
+
+    /** The square the king crossed, where the rook lands: f1/f8 or d1/d8. */
+    private static Position castleRookTo(Move move) {
+        int file = move.to().file() == 6 ? 5 : 3;
+        return new Position(file, move.from().rank());
     }
 
 
