@@ -109,3 +109,5 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
 
     }
 }
+
+// M8: isCastle(), the enPassant field and Move.enPassant() were written with Claude Code (Claude Opus 5.5).

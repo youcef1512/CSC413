@@ -63,3 +63,5 @@ public final class Perft {
         System.out.println("Nodes searched: " + total);
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).

@@ -88,3 +88,5 @@ class GameHistoryStateTest {
         assertEquals(CastlingRights.ALL, game.castlingRights());
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).

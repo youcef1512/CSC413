@@ -68,3 +68,5 @@ class FenTest {
         assertEquals("Qk", CastlingRights.fromFen("Qk").toFen());
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).

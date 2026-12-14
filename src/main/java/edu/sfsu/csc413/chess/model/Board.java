@@ -143,3 +143,5 @@ public class Board {
 
 
 
+
+// M8: moving the rook for a castle and removing the pawn for en passant (apply/undo) were written with Claude Code (Claude Opus 5.5).

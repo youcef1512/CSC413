@@ -100,3 +100,5 @@ public record CastlingRights(boolean whiteKingside, boolean whiteQueenside,
         return toFen();
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).

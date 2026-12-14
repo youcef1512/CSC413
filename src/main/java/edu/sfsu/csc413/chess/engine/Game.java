@@ -326,3 +326,5 @@ public class Game {
 }
 
 
+
+// M8: the castling rights and en passant state, playLegal(), castles(), enPassantCaptures() and the new status() were written with Claude Code (Claude Opus 5.5).

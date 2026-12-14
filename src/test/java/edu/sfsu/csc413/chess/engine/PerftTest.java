@@ -75,3 +75,5 @@ class PerftTest {
         return moves.stream().map(Move::toString).sorted().toList();
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).

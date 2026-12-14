@@ -38,3 +38,5 @@ class SpecialMoveStatusTest {
         assertEquals(GameStatus.CHECK, game.status());
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).

@@ -67,3 +67,5 @@ public final class Fen {
         return square;
     }
 }
+
+// M8: this file was written with Claude Code (Claude Opus 5.5).
