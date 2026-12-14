@@ -20,8 +20,19 @@ import java.util.Set;
  * @param moved       the piece that moved
  * @param captured    the piece removed by this move, or null for a quiet move
  * @param promotesTo  the type a pawn became, or null if this is not a promotion
+ * @param enPassant   true if this is an en passant capture: {@code captured}
+ *                    stood beside {@code to}, not on it
  */
-public record Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+public record Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo,
+                   boolean enPassant) {
+
+    /**
+     * Any move except en passant. Keeps every five-argument
+     * {@code new Move(...)} written before the marker existed working.
+     */
+    public Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+        this(from, to, moved, captured, promotesTo, false);
+    }
 
     /**
      * A move to an empty square.
@@ -43,6 +54,19 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
      */
     public static Move promotion(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
         return new Move(from, to, moved, captured, promotesTo);
+    }
+
+    /**
+     * A pawn capturing en passant: it lands on {@code to}, the square the enemy
+     * pawn skipped, and {@code captured} is removed from beside it.
+     */
+    public static Move enPassant(Position from, Position to, Piece moved, Piece captured) {
+        return new Move(from, to, moved, captured, null, true);
+    }
+
+    /** The square the pawn captured en passant stood on: {@code to}'s file, {@code from}'s rank. */
+    public Position enPassantCapturedSquare() {
+        return new Position(to.file(), from.rank());
     }
 
     public boolean isCapture()

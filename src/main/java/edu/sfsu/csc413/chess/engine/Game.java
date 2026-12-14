@@ -120,7 +120,45 @@ public class Game {
     public List<Move> legalMoves() {
         List<Move> moves = MoveGenerator.legalMoves(board, sideToMove);
         moves.addAll(castles());
+        moves.addAll(enPassantCaptures());
         return moves;
+    }
+
+    /**
+     * The en passant captures the side to move may play now: only on the move
+     * right after an enemy pawn moved two squares, by a pawn of ours standing
+     * beside it, and only if the capture doesn't leave our king in check.
+     *
+     * <p>The check test plays the capture on the board and takes it back, so
+     * both pawns are off their rank while it looks: that is the case where a
+     * rook on the same rank suddenly sees the king.
+     */
+    private List<Move> enPassantCaptures() {
+        List<Move> captures = new ArrayList<>();
+        if (enPassantTarget == null) {
+            return captures;
+        }
+        // The enemy pawn that moved two stands one step behind the skipped square.
+        Position enemySquare = enPassantTarget.offsetOrNull(0, -sideToMove.pawnDirection());
+        Piece enemy = enemySquare == null ? null : board.pieceAt(enemySquare);
+        if (enemy == null || enemy.type() != PieceType.PAWN || enemy.color() == sideToMove) {
+            return captures;
+        }
+        for (int side : new int[] {-1, 1}) {
+            Position from = enemySquare.offsetOrNull(side, 0);
+            Piece pawn = from == null ? null : board.pieceAt(from);
+            if (pawn == null || pawn.type() != PieceType.PAWN || pawn.color() != sideToMove) {
+                continue;
+            }
+            Move capture = Move.enPassant(from, enPassantTarget, pawn, enemy);
+            board.apply(capture);
+            boolean leavesKingInCheck = MoveGenerator.isInCheck(board, sideToMove);
+            board.undo(capture);
+            if (!leavesKingInCheck) {
+                captures.add(capture);
+            }
+        }
+        return captures;
     }
 
     /**

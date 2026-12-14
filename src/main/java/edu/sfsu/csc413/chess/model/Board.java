@@ -45,12 +45,21 @@ public class Board {
             place(rookTo, pieceAt(rookFrom));
             place(rookFrom, null);
         }
+        if (move.enPassant()) {
+            place(move.enPassantCapturedSquare(), null);
+        }
 
     }
 
     public void undo(Move move) {
         place(move.from(), move.moved());
-        place(move.to(), move.captured());
+        if (move.enPassant()) {
+            // The landing square was empty; the captured pawn goes back beside it.
+            place(move.to(), null);
+            place(move.enPassantCapturedSquare(), move.captured());
+        } else {
+            place(move.to(), move.captured());
+        }
         if (move.isCastle()) {
             Position rookFrom = castleRookFrom(move);
             Position rookTo = castleRookTo(move);
