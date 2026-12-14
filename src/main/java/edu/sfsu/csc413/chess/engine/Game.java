@@ -113,6 +113,18 @@ public class Game {
         if(!legalMoves().contains(move)){
             throw new IllegalArgumentException("Illegal move" + move);
         }
+        playLegal(move);
+    }
+
+    /**
+     * Plays a move the caller just took from {@link #legalMoves()}, without
+     * generating the legal moves again to check it.
+     *
+     * <p>Package-private for {@link Perft}, which plays hundreds of thousands
+     * of moves that all come from {@code legalMoves()}: checking each one again
+     * would multiply its running time by the number of moves per position.
+     */
+    void playLegal(Move move) {
         board.apply(move);
         history.add(move);
         sideToMove=sideToMove.opposite();
